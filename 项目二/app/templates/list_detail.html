@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}片单详情{% endblock %}
+{% block content %}
+<div id="head"><p class="muted">加载中…</p></div>
+
+<div class="card" id="editBox" style="display:none">
+  <h2 style="margin-top:0">编辑片单信息</h2>
+  <div class="row">
+    <input id="editName" maxlength="64" placeholder="片单名称" style="flex:1">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input id="editDescription" maxlength="500" placeholder="简介（可选）" style="flex:2">
+    <label class="muted"><input type="checkbox" id="editPublic"> 公开</label>
+    <button class="primary" id="saveEdit">保存</button>
+  </div>
+  <div id="editMsg"></div>
+</div>
+
+<div id="items"></div>
+<div class="card" id="addBox" style="display:none">
+  <h2 style="margin-top:0">加入作品</h2>
+  <div class="row">
+    <input id="workId" type="number" min="1" placeholder="作品 ID" style="flex:1">
+    <input id="recommend" maxlength="500" placeholder="推荐语（可选）" style="flex:2">
+    <button class="primary" id="addBtn">加入</button>
+  </div>
+  <p class="muted" style="margin:8px 0 0">也可以从作品详情页的「加入我的片单」直接添加。</p>
+  <div id="addMsg"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const LIST_ID = {{ list_id }};
+
+async function load() {
+  try {
+    const l = await api('/api/lists/' + LIST_ID);
+    document.getElementById('head').innerHTML =
+      '<div class="card"><h1 style="margin-top:0">' + esc(l.name) + '</h1>' +
+      '<div class="muted">创建者 <a href="/u/' + encodeURIComponent(l.username) + '">' + esc(l.nickname) + '</a> · ' +
+      fmtDate(l.created_at) + ' · ' + (l.is_public ? '公开' : '私有') + ' · ' + l.item_count + ' 部作品</div>' +
+      '<div>' + esc(l.description || '') + '</div>' +
+      (l.can_edit ? '<div class="row" style="margin-top:8px"><button id="delList">删除整个片单</button></div>' : '') +
+      '</div>';
+    document.getElementById('items').innerHTML = l.items.length ? l.items.map(function (it) {
+      return '<div class="card"><div class="row">' +
+        '<a href="/work/' + it.work_id + '"><strong>' + esc(it.title) + '</strong></a>' +
+        '<span class="muted">' + (it.year || '') + ' · ' + esc(it.creator || '') + '</span>' +
+        '<span class="score">' + Number(it.avg_rating).toFixed(1) + '</span>' +
+        (l.can_edit ? '<button data-remove="' + it.work_id + '">移出</button>' : '') +
+        '</div>' +
+        '<div>' + esc(it.recommend_text || '') + '</div>' +
+        '<div>' + tagHtml(it.tags) + '</div></div>';
+    }).join('') : '<p class="muted">这个片单还没有作品</p>';
+
+    const editBox = document.getElementById('editBox');
+    const addBox = document.getElementById('addBox');
+    if (l.can_edit) {
+      editBox.style.display = 'block';
+      addBox.style.display = 'block';
+      document.getElementById('editName').value = l.name;
+      document.getElementById('editDescription').value = l.description || '';
+      document.getElementById('editPublic').checked = !!l.is_public;
+
+      document.getElementById('delList').addEventListener('click', async function () {
+        if (!confirm('确定删除该片单？片单内的作品不会被删除。')) return;
+        try {
+          await api('/api/lists/' + LIST_ID, { method: 'DELETE' });
+          location.href = '/lists';
+        } catch (e) { showError(document.getElementById('head'), e.message); }
+      });
+      document.querySelectorAll('[data-remove]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+          try {
+            await api('/api/lists/' + LIST_ID + '/items/' + btn.dataset.remove, { method: 'DELETE' });
+            load();
+          } catch (e) { showError(document.getElementById('items'), e.message); }
+        });
+      });
+    } else {
+      editBox.style.display = 'none';
+      addBox.style.display = 'none';
+    }
+  } catch (e) {
+    showError(document.getElementById('head'), e.message);
+  }
+}
+
+document.getElementById('addBtn').addEventListener('click', async function () {
+  const workId = Number(document.getElementById('workId').value);
+  if (!Number.isInteger(workId) || workId <= 0) {
+    showError(document.getElementById('addMsg'), '请输入有效的作品 ID');
+    return;
+  }
+  try {
+    await api('/api/lists/' + LIST_ID + '/items', {
+      method: 'POST',
+      body: {
+        work_id: workId,
+        recommend_text: document.getElementById('recommend').value.trim() || null
+      }
+    });
+    document.getElementById('workId').value = '';
+    document.getElementById('recommend').value = '';
+    document.getElementById('addMsg').innerHTML = '<div class="notice">已加入片单。</div>';
+    load();
+  } catch (e) {
+    showError(document.getElementById('addMsg'), e.message);
+  }
+});
+
+document.getElementById('saveEdit').addEventListener('click', async function () {
+  const name = document.getElementById('editName').value.trim();
+  if (!name) {
+    showError(document.getElementById('editMsg'), '片单名称不能为空');
+    return;
+  }
+  try {
+    await api('/api/lists/' + LIST_ID, {
+      method: 'PATCH',
+      body: {
+        name: name,
+        description: document.getElementById('editDescription').value.trim(),
+        is_public: document.getElementById('editPublic').checked
+      }
+    });
+    document.getElementById('editMsg').innerHTML = '<div class="notice">片单信息已保存。</div>';
+    load();
+  } catch (e) {
+    showError(document.getElementById('editMsg'), e.message);
+  }
+});
+
+load();
+</script>
+{% endblock %}
