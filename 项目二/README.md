@@ -204,5 +204,5 @@ python scripts/import_data.py --reset
 - 代码：`app/`、`scripts/`、`scrapers/`、`tests/`、`run.py`
 - 数据库：`schema.sql`、`data/works.json`、`data/comments.json`、`data/raw/`
 - 文档：`README.md`、`docs/数据库设计文档.md`、`docs/测试用例.md`
-- 报告：`大作业二实验报告.docx`
+- 报告：`2026_autumn_ECNU_PJ2_10245501449_马健原.pdf`
 - AI 使用记录：`AI使用日志.md`、`AI使用说明.md`
