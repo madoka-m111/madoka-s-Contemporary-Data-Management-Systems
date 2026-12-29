@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}新豆瓣{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">新豆瓣</a>
+  <form class="search" onsubmit="return goSearch(event)">
+    <input id="navKeyword" placeholder="搜索电影 / 图书 / 导演">
+    <button type="submit">搜索</button>
+  </form>
+  <nav class="nav" id="navLinks">
+    <a href="/ranking">榜单</a>
+    <a href="/lists">片单</a>
+    <a href="/feed">动态</a>
+    <span id="navUser"></span>
+  </nav>
+</header>
+<main class="page">
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">课程项目 · 基于 PostgreSQL 的新豆瓣系统 · 短评正文/星级来自豆瓣公开页面（作者匿名映射），互动数据为教学演示生成</footer>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
